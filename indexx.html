@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Súng 2D - Kin Studio</title>
+    <style>
+        body { margin: 0; background: #1a1a1a; overflow: hidden; font-family: sans-serif; }
+        canvas { display: block; background: #333; cursor: crosshair; }
+        #ui { position: absolute; top: 10px; left: 10px; color: #fff; font-size: 18px; pointer-events: none; }
+    </style>
+</head>
+<body>
+    <div id="ui">MÁU: 100 | ĐIỂM: 0 | Chuột trái: BẮN | WASD: Di chuyển</div>
+    <canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let player = { x: canvas.width/2, y: canvas.height/2, size: 20, speed: 4 };
+let bullets = [];
+let enemies = [];
+let score = 0;
+let keys = {};
+
+window.onkeydown = e => keys[e.code] = true;
+window.onkeyup = e => keys[e.code] = false;
+
+// Bắn súng bằng chuột
+window.onmousedown = e => {
+    let angle = Math.atan2(e.clientY - player.y, e.clientX - player.x);
+    bullets.push({ x: player.x, y: player.y, vx: Math.cos(angle)*8, vy: Math.sin(angle)*8 });
+};
+
+function spawnEnemy() {
+    let side = Math.floor(Math.random()*4);
+    let x, y;
+    if(side==0){ x=Math.random()*canvas.width; y=-30; }
+    else if(side==1){ x=Math.random()*canvas.width; y=canvas.height+30; }
+    else if(side==2){ x=-30; y=Math.random()*canvas.height; }
+    else { x=canvas.width+30; y=Math.random()*canvas.height; }
+    enemies.push({ x, y, size: 25, speed: 2 });
+}
+setInterval(spawnEnemy, 1000);
+
+function update() {
+    if(keys.KeyW) player.y -= player.speed;
+    if(keys.KeyS) player.y += player.speed;
+    if(keys.KeyA) player.x -= player.speed;
+    if(keys.KeyD) player.x += player.speed;
+
+    bullets.forEach((b, i) => {
+        b.x += b.vx; b.y += b.vy;
+        if(b.x<0 || b.x>canvas.width || b.y<0 || b.y>canvas.height) bullets.splice(i, 1);
+    });
+
+    enemies.forEach((en, i) => {
+        let angle = Math.atan2(player.y - en.y, player.x - en.x);
+        en.x += Math.cos(angle)*en.speed;
+        en.y += Math.sin(angle)*en.speed;
+
+        // Va chạm đạn
+        bullets.forEach((b, bi) => {
+            let dist = Math.hypot(en.x - b.x, en.y - b.y);
+            if(dist < en.size) {
+                enemies.splice(i, 1);
+                bullets.splice(bi, 1);
+                score += 10;
+                document.getElementById("ui").innerHTML = `MÁU: 100 | ĐIỂM: ${score} | Chuột trái: BẮN | WASD: Di chuyển`;
+            }
+        });
+    });
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    // Vẽ nhân vật
+    ctx.fillStyle = "#00ff00";
+    ctx.beginPath(); ctx.arc(player.x, player.y, player.size, 0, Math.PI*2); ctx.fill();
+    // Vẽ đạn
+    ctx.fillStyle = "yellow";
+    bullets.forEach(b => {
+        ctx.beginPath(); ctx.arc(b.x, b.y, 5, 0, Math.PI*2); ctx.fill();
+    });
+    // Vẽ kẻ địch
+    ctx.fillStyle = "red";
+    enemies.forEach(en => {
+        ctx.beginPath(); ctx.arc(en.x, en.y, en.size, 0, Math.PI*2); ctx.fill();
+    });
+    update();
+    requestAnimationFrame(draw);
+}
+draw();
+</script>
+</body>
+</html>
